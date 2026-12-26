@@ -5,10 +5,12 @@
   "description": "Periodically syncs Feishu minutes cookies to a webhook API.",
   "permissions": [
     "cookies",
-    "storage"
+    "storage",
+    "activeTab"
   ],
   "host_permissions": [
     "https://*.feishu.cn/*",
+    "https://*.user.feishu.cn/*",
     "https://linatai008-n8n.hf.space/*"
   ],
   "background": {

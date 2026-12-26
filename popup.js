@@ -11,8 +11,42 @@ document.addEventListener('DOMContentLoaded', () => {
   const settingsSection = document.getElementById('settings-section');
   
   const subdomainInput = document.getElementById('subdomain-input');
+  const useCurrentTabBtn = document.getElementById('use-current-tab-btn');
   const apiUrlInput = document.getElementById('api-url-input');
   const saveSettingsBtn = document.getElementById('save-settings-btn');
+
+  // Parse Feishu subdomain or full URL for display and validation
+  function parseFeishuInput(rawInput) {
+    const trimmed = (rawInput || '').trim();
+    if (!trimmed) return null;
+
+    let parsedUrl = null;
+    if (/^https?:\/\//i.test(trimmed)) {
+      parsedUrl = new URL(trimmed);
+    } else if (/(^|\.)feishu\.cn(\/|$)/i.test(trimmed)) {
+      parsedUrl = new URL(`https://${trimmed}`);
+    }
+
+    if (parsedUrl) {
+      const hostname = parsedUrl.hostname.toLowerCase();
+      if (hostname !== 'feishu.cn' && !hostname.endsWith('.feishu.cn')) {
+        throw new Error('Only *.feishu.cn URLs or subdomains are supported.');
+      }
+      const user = hostname.endsWith('.feishu.cn')
+        ? hostname.slice(0, -'.feishu.cn'.length)
+        : hostname;
+      return { user, targetUrl: parsedUrl.href };
+    }
+
+    const cleaned = trimmed.replace(/^\/+|\/+$/g, '').toLowerCase();
+    if (!/^[a-z0-9-]+(\.[a-z0-9-]+)*$/.test(cleaned)) {
+      throw new Error('Please enter a valid Feishu subdomain (e.g. kcn6t4zbspjg.user) or full Feishu URL.');
+    }
+    return {
+      user: cleaned,
+      targetUrl: `https://${cleaned}.feishu.cn/minutes/me`
+    };
+  }
   
   const logListEl = document.getElementById('log-list');
   const logEmptyEl = document.getElementById('log-empty');
@@ -32,9 +66,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
       // 2. Display subdomain status
       if (config.subdomain) {
-        activeSubdomainEl.textContent = config.subdomain;
+        try {
+          const parsed = parseFeishuInput(config.subdomain);
+          activeSubdomainEl.textContent = parsed ? parsed.user : config.subdomain;
+          activeSubdomainEl.title = parsed ? parsed.targetUrl : config.subdomain;
+        } catch {
+          activeSubdomainEl.textContent = config.subdomain;
+          activeSubdomainEl.title = config.subdomain;
+        }
       } else {
         activeSubdomainEl.textContent = 'Not Configured';
+        activeSubdomainEl.title = '';
       }
 
       // 3. Display sync state and badge
@@ -124,13 +166,37 @@ document.addEventListener('DOMContentLoaded', () => {
     settingsSection.classList.toggle('collapsed');
   });
 
+  // Fill input from currently active Feishu tab
+  if (useCurrentTabBtn) {
+    useCurrentTabBtn.addEventListener('click', async () => {
+      try {
+        const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
+        if (!activeTab?.url) {
+          alert('Unable to read the current tab URL.');
+          return;
+        }
+        parseFeishuInput(activeTab.url);
+        subdomainInput.value = activeTab.url;
+      } catch (e) {
+        alert('Current tab is not a Feishu (*.feishu.cn) page.');
+      }
+    });
+  }
+
   // Save configurations
   saveSettingsBtn.addEventListener('click', async () => {
     const subdomain = subdomainInput.value.trim();
     const apiUrl = apiUrlInput.value.trim();
 
     if (!subdomain) {
-      alert('Please enter a Feishu subdomain.');
+      alert('Please enter a Feishu subdomain or URL.');
+      return;
+    }
+
+    try {
+      parseFeishuInput(subdomain);
+    } catch (e) {
+      alert(e.message || 'Invalid Feishu subdomain or URL.');
       return;
     }
 

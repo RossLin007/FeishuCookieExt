@@ -51,11 +51,14 @@
         <h2 class="section-title">Configuration</h2>
         
         <div class="form-group">
-          <label for="subdomain-input" class="form-label">
-            Feishu Subdomain
-            <span class="label-hint">(required)</span>
-          </label>
-          <input type="text" id="subdomain-input" class="form-input" placeholder="e.g. bytedance">
+          <div class="form-label-row">
+            <label for="subdomain-input" class="form-label">
+              Feishu Subdomain / URL
+              <span class="label-hint">(required)</span>
+            </label>
+            <button type="button" class="btn-inline-link" id="use-current-tab-btn">Use Current Tab</button>
+          </div>
+          <input type="text" id="subdomain-input" class="form-input" placeholder="e.g. kcn6t4zbspjg.user or full Feishu URL">
         </div>
 
         <div class="form-group">
